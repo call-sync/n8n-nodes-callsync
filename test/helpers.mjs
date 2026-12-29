@@ -6,7 +6,7 @@ const require = createRequire(import.meta.url);
 export const { CallSync } = require('../dist/nodes/CallSync/CallSync.node.js');
 export const { CallSyncTrigger } = require('../dist/nodes/CallSync/CallSyncTrigger.node.js');
 export const { CallSyncApi } = require('../dist/credentials/CallSyncApi.credentials.js');
-export const { NodeApiError, NodeOperationError } = require('n8n-workflow');
+export const { NodeApiError, NodeHelpers, NodeOperationError } = require('n8n-workflow');
 
 export const CREDENTIALS = { apiKey: 'live-key', baseUrl: 'https://mcp.test/' };
 const node = {

@@ -375,9 +375,18 @@ export const taskProperties: INodeProperties[] = [
 		displayName: 'Type',
 		name: 'type',
 		type: 'options',
-		displayOptions: show('task', ['create']),
+		displayOptions: { show: { ...show('task', ['create']).show, '@version': [{ _cnd: { gte: 1.1 } }] } },
 		options: taskTypes,
 		default: 'FOLLOW_UP',
+	},
+	// n8n does not save a field left at its default, so nodes added before 1.1 keep To Do as theirs.
+	{
+		displayName: 'Type',
+		name: 'type',
+		type: 'options',
+		displayOptions: { show: { ...show('task', ['create']).show, '@version': [1] } },
+		options: taskTypes,
+		default: 'TO_DO',
 	},
 	{
 		displayName: 'Additional Fields',

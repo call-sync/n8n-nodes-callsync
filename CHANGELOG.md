@@ -6,7 +6,7 @@
 
 ## 0.3.0
 
-- Task types now match the CallSync app: Follow Up, Meeting, Call Back, Send Details, Payment, To Do and Other. Follow Up is the default. Older workflows that send Call or Email keep working.
+- Task types now match the CallSync app: Follow Up, Meeting, Call Back, Send Details, Payment, To Do and Other. Follow Up is the default for new steps; a step already in a workflow keeps To Do. Older workflows that send Call or Email keep working.
 - Tasks: **Assign To** puts a task in a team member's CallSync app, and **Get Many** can filter by who it is assigned to.
 
 ## 0.2.0

@@ -133,7 +133,8 @@ export class CallSync implements INodeType {
 		name: 'callSync',
 		icon: { light: 'file:callsync.svg', dark: 'file:callsync.svg' },
 		group: ['transform'],
-		version: 1,
+		version: [1, 1.1],
+		defaultVersion: 1.1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
 		description:
 			'Read calls and AI call summaries, manage CRM contacts, tasks and notes, and fill call lists in CallSync',

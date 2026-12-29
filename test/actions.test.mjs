@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CallSync, executeContext, json, NodeApiError, NodeOperationError } from './helpers.mjs';
+import {
+	CallSync,
+	executeContext,
+	json,
+	NodeApiError,
+	NodeHelpers,
+	NodeOperationError,
+} from './helpers.mjs';
 
 const node = new CallSync();
 const run = (ctx) => node.execute.call(ctx);
@@ -290,6 +297,21 @@ test('task types follow the CallSync app, Follow Up first', () => {
 		['FOLLOW_UP', 'MEETING', 'CALL_BACK', 'SEND_DETAILS', 'PAYMENT', 'TO_DO', 'OTHER'],
 	);
 	assert.equal(type.default, 'FOLLOW_UP');
+});
+
+test('a task step added before 1.1 keeps To Do as its default type', () => {
+	// What n8n runs for a step whose type was left alone: the default is not in the saved workflow.
+	const typeOf = (typeVersion) =>
+		NodeHelpers.getNodeParameters(
+			node.description.properties,
+			{ resource: 'task', operation: 'create', additionalFields: {} },
+			true,
+			false,
+			{ typeVersion },
+			node.description,
+		).type;
+	assert.deepEqual([typeOf(1), typeOf(1.1)], ['TO_DO', 'FOLLOW_UP']);
+	assert.equal(node.description.defaultVersion, 1.1);
 });
 
 test('a picked ID that is not a number stops the item before anything is sent', async () => {
