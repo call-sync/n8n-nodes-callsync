@@ -12,6 +12,7 @@ import type {
 import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
 import {
+	callListProperties,
 	callProperties,
 	contactProperties,
 	noteProperties,
@@ -64,6 +65,7 @@ export function toApiFields(fields: IDataObject): IDataObject {
 				.map((label) => label.trim())
 				.filter(Boolean);
 		else if (key === 'due') Object.assign(body, dueFields(value));
+		else if (key === 'assignedEmployeeId') body.assigned_employee_id = Number(value);
 		else if (API_FIELDS[key]) body[API_FIELDS[key]] = value;
 	}
 	return body;
@@ -134,7 +136,7 @@ export class CallSync implements INodeType {
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
 		description:
-			'Read calls and AI call summaries, and manage CRM contacts, tasks and notes in CallSync',
+			'Read calls and AI call summaries, manage CRM contacts, tasks and notes, and fill call lists in CallSync',
 		defaults: {
 			name: 'CallSync',
 		},
@@ -150,6 +152,7 @@ export class CallSync implements INodeType {
 		properties: [
 			resourceProperty,
 			...callProperties,
+			...callListProperties,
 			...contactProperties,
 			...taskProperties,
 			...noteProperties,
@@ -169,6 +172,24 @@ export class CallSync implements INodeType {
 			},
 			async getSources(this: ILoadOptionsFunctions) {
 				return crmOptions.call(this, 'sources');
+			},
+			async getCallLists(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+				const response = await callSyncRequest.call(this, 'GET', 'lists');
+				return ((response.data as IDataObject[]) || []).map((list) => ({
+					name: joined(
+						list.name,
+						((list.assigned_to as IDataObject[]) || []).map((person) => person.name).join(', '),
+						`${list.numbers} numbers`,
+					),
+					value: String(list.id),
+				}));
+			},
+			async getEmployees(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+				const response = await callSyncRequest.call(this, 'GET', 'employees');
+				return ((response.data as IDataObject[]) || []).map((employee) => ({
+					name: joined(employee.name || 'Unnamed', employee.phone || employee.device_phone),
+					value: Number(employee.id),
+				}));
 			},
 		},
 		listSearch: {
@@ -288,6 +309,7 @@ export class CallSync implements INodeType {
 					const filters = fields('filters');
 					const qs: IDataObject = {};
 					if (filters.contactId) qs.person_id = filters.contactId;
+					if (filters.assignedEmployeeId) qs.assigned_employee_id = filters.assignedEmployeeId;
 					if (filters.status) qs.status = filters.status;
 					if (filters.dueDate) qs.due_date = dueFields(filters.dueDate).due_date;
 					// Tasks come back in one response, soonest due first.
@@ -296,6 +318,30 @@ export class CallSync implements INodeType {
 							.data as IDataObject[]) || [];
 					const max = limit();
 					result = max === undefined ? tasks : tasks.slice(0, max);
+				} else if (resource === 'callList' && operation === 'addNumber') {
+					const extra = fields('additionalFields');
+					const number: IDataObject = { phone: this.getNodeParameter('phone', i) };
+					if (extra.name) number.name = extra.name;
+					if (extra.description) number.description = extra.description;
+					const labels = toApiFields({ labels: extra.labels }).labels;
+					if (labels) number.labels = labels;
+					result = (
+						await callSyncRequest.call(this, 'POST', 'lists/numbers', {
+							list_id: this.getNodeParameter('listId', i) as string,
+							numbers: [number],
+						})
+					).data as IDataObject;
+					if (!result.added && !result.revived && !result.merged)
+						throw new NodeOperationError(
+							this.getNode(),
+							`CallSync could not read '${String(number.phone)}' as a phone number`,
+							{ description: 'Include the country code, e.g. +919876543210', itemIndex: i },
+						);
+				} else if (resource === 'callList' && operation === 'getAll') {
+					const search = this.getNodeParameter('search', i, '') as string;
+					result =
+						((await callSyncRequest.call(this, 'GET', 'lists', undefined, search ? { search } : {}))
+							.data as IDataObject[]) || [];
 				} else if (resource === 'note' && operation === 'create') {
 					const body = {
 						...toApiFields(fields('additionalFields')),

@@ -120,15 +120,22 @@ const contactFields: INodeProperties[] = [
 	crmPicklist('Stage', 'stageId', 'getStages'),
 ];
 
+/** The CallSync app's task types. The API still takes the older CALL and EMAIL. */
 const taskTypes = [
-	{ name: 'Call', value: 'CALL' },
-	{ name: 'Email', value: 'EMAIL' },
 	{ name: 'Follow Up', value: 'FOLLOW_UP' },
 	{ name: 'Meeting', value: 'MEETING' },
+	{ name: 'Call Back', value: 'CALL_BACK' },
+	{ name: 'Send Details', value: 'SEND_DETAILS' },
+	{ name: 'Payment', value: 'PAYMENT' },
 	{ name: 'To Do', value: 'TO_DO' },
+	{ name: 'Other', value: 'OTHER' },
 ];
 
 const taskFields: INodeProperties[] = [
+	{
+		...crmPicklist('Assign To', 'assignedEmployeeId', 'getEmployees'),
+		hint: 'The task shows in this team member’s CallSync app',
+	},
 	{
 		displayName: 'Description',
 		name: 'description',
@@ -167,6 +174,7 @@ export const resourceProperty: INodeProperties = {
 	noDataExpression: true,
 	options: [
 		{ name: 'Call', value: 'call' },
+		{ name: 'Call List', value: 'callList' },
 		{ name: 'Contact', value: 'contact' },
 		{ name: 'Note', value: 'note' },
 		{ name: 'Task', value: 'task' },
@@ -369,7 +377,7 @@ export const taskProperties: INodeProperties[] = [
 		type: 'options',
 		displayOptions: show('task', ['create']),
 		options: taskTypes,
-		default: 'TO_DO',
+		default: 'FOLLOW_UP',
 	},
 	{
 		displayName: 'Additional Fields',
@@ -407,7 +415,7 @@ export const taskProperties: INodeProperties[] = [
 				],
 				default: 'COMPLETED',
 			},
-			{ displayName: 'Type', name: 'type', type: 'options', options: taskTypes, default: 'TO_DO' },
+			{ displayName: 'Type', name: 'type', type: 'options', options: taskTypes, default: 'FOLLOW_UP' },
 		],
 	},
 	...returnAllAndLimit('task'),
@@ -419,6 +427,7 @@ export const taskProperties: INodeProperties[] = [
 		displayOptions: show('task', ['getAll']),
 		default: {},
 		options: [
+			crmPicklist('Assigned To', 'assignedEmployeeId', 'getEmployees'),
 			{ displayName: 'Contact ID', name: 'contactId', type: 'number', default: 0 },
 			{
 				displayName: 'Due Date',
@@ -499,5 +508,92 @@ export const noteProperties: INodeProperties[] = [
 				default: '',
 			},
 		],
+	},
+];
+
+/** Calling lists: the Lists tab on the team's phones. */
+export const callListProperties: INodeProperties[] = [
+	{
+		displayName: 'Operation',
+		name: 'operation',
+		type: 'options',
+		noDataExpression: true,
+		displayOptions: { show: { resource: ['callList'] } },
+		options: [
+			{
+				name: 'Add Number',
+				value: 'addNumber',
+				description: 'Add a phone number to a call list, so it shows in the Lists tab on the team’s phones',
+				action: 'Add a number to a call list',
+			},
+			{
+				name: 'Get Many',
+				value: 'getAll',
+				description: 'Get the call lists, with who each is given to and its progress',
+				action: 'Get many call lists',
+			},
+		],
+		default: 'addNumber',
+	},
+	{
+		displayName: 'Call List Name or ID',
+		name: 'listId',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getCallLists' },
+		required: true,
+		displayOptions: show('callList', ['addNumber']),
+		default: '',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
+	},
+	{
+		displayName: 'Phone',
+		name: 'phone',
+		type: 'string',
+		required: true,
+		displayOptions: show('callList', ['addNumber']),
+		default: '',
+		placeholder: 'e.g. +919876543210',
+		description: "Phone number, ideally with country code. Without one, the workspace's country code is used.",
+	},
+	{
+		displayName: 'Additional Fields',
+		name: 'additionalFields',
+		type: 'collection',
+		placeholder: 'Add Field',
+		displayOptions: show('callList', ['addNumber']),
+		default: {},
+		options: [
+			{
+				displayName: 'Labels',
+				name: 'labels',
+				type: 'string',
+				default: '',
+				description: 'Comma-separated labels, e.g. facebook lead, hot',
+			},
+			{
+				displayName: 'Name',
+				name: 'name',
+				type: 'string',
+				default: '',
+				description: 'Shown with the number on the phone',
+			},
+			{
+				displayName: 'Note',
+				name: 'description',
+				type: 'string',
+				typeOptions: { rows: 4 },
+				default: '',
+				description: 'What the caller should know, e.g. what the lead asked for',
+			},
+		],
+	},
+	{
+		displayName: 'Search',
+		name: 'search',
+		type: 'string',
+		displayOptions: show('callList', ['getAll']),
+		default: '',
+		description: 'Only lists whose name contains this text',
 	},
 ];

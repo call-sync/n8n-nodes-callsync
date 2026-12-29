@@ -29,12 +29,13 @@ Activating the workflow subscribes its webhook URL in CallSync; deactivating it 
 
 ### CallSync
 
-| Resource | Operations                          |
-| -------- | ----------------------------------- |
-| Call     | Get Many, Get AI Analysis           |
-| Contact  | Create, Update, Get Many            |
-| Task     | Create, Update, Get Many            |
-| Note     | Create (adds to a contact timeline) |
+| Resource  | Operations                          |
+| --------- | ----------------------------------- |
+| Call      | Get Many, Get AI Analysis           |
+| Call List | Add Number, Get Many                |
+| Contact   | Create, Update, Get Many            |
+| Task      | Create, Update, Get Many            |
+| Note      | Create (adds to a contact timeline) |
 
 Stage, priority, segment and lead source fields list the options set up in your own CallSync workspace.
 
@@ -54,6 +55,7 @@ Built with `@n8n/node-cli` 0.54 against `n8n-workflow` 2.16. Requires an n8n ver
 - **Call**, **Contact** and **Task** fields let you pick from a searchable list, or switch to **By ID** and use an expression such as `{{ $json.data.call_id }}`.
 - Use **Call → Get AI Analysis** with the trigger's `data.call_id` to fetch a summary later.
 - Task **Due** keeps the date and time you enter, so 10:00 stays 10:00 for the team.
+- Task **Assign To** puts the task in that team member's CallSync app. Leave it empty to keep the task in the dashboard only.
 - Fields left blank are not sent, so an update never wipes saved data by accident.
 
 ## Example workflows

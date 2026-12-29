@@ -138,6 +138,7 @@ test('tasks keep the due date and time exactly as entered', async () => {
 				contactId: 5,
 				type: 'FOLLOW_UP',
 				additionalFields: {
+					assignedEmployeeId: 7,
 					due: '2026-10-29T10:30:00.000+05:30',
 					showReminder: true,
 					reminderMinutesBefore: 15,
@@ -147,14 +148,14 @@ test('tasks keep the due date and time exactly as entered', async () => {
 				resource: 'task',
 				operation: 'update',
 				taskId: 9,
-				updateFields: { status: 'COMPLETED', due: '2026-11-02' },
+				updateFields: { status: 'COMPLETED', due: '2026-11-02', assignedEmployeeId: '8' },
 			},
 			{
 				resource: 'task',
 				operation: 'getAll',
 				returnAll: false,
 				limit: 1,
-				filters: { contactId: 5, dueDate: '2026-10-29T00:00:00', status: 'PENDING' },
+				filters: { contactId: 5, dueDate: '2026-10-29T00:00:00', status: 'PENDING', assignedEmployeeId: 7 },
 			},
 		],
 		respond: (o) => (o.method === 'GET' ? { data: [{ id: 1 }, { id: 2 }] } : { data: { id: 9 } }),
@@ -165,6 +166,7 @@ test('tasks keep the due date and time exactly as entered', async () => {
 			method: 'POST',
 			url: `${API}/crm/tasks`,
 			body: {
+				assigned_employee_id: 7,
 				due_date: '2026-10-29',
 				due_time: '10:30:00',
 				show_reminder: true,
@@ -177,14 +179,14 @@ test('tasks keep the due date and time exactly as entered', async () => {
 		{
 			method: 'PUT',
 			url: `${API}/crm/tasks`,
-			body: { status: 'COMPLETED', due_date: '2026-11-02', id: 9 },
+			body: { status: 'COMPLETED', due_date: '2026-11-02', assigned_employee_id: 8, id: 9 },
 			qs: undefined,
 		},
 		{
 			method: 'GET',
 			url: `${API}/crm/tasks`,
 			body: undefined,
-			qs: { person_id: 5, status: 'PENDING', due_date: '2026-10-29' },
+			qs: { person_id: 5, assigned_employee_id: 7, status: 'PENDING', due_date: '2026-10-29' },
 		},
 	]);
 });
@@ -260,6 +262,34 @@ test('picklists load the workspace’s own CRM stages', async () => {
 	]);
 	assert.deepEqual(await node.methods.loadOptions.getPriorities.call(ctx), []);
 	assert.equal(ctx.requests[0].url, `${API}/crm/config`);
+});
+
+test('tasks can be assigned to the workspace’s own team members', async () => {
+	const ctx = executeContext({
+		items: [],
+		respond: () => ({
+			data: [
+				{ id: 7, name: 'Ravi', phone: '+919800000001' },
+				{ id: 8, name: '', device_phone: '+919800000002' },
+			],
+		}),
+	});
+	assert.deepEqual(await node.methods.loadOptions.getEmployees.call(ctx), [
+		{ name: 'Ravi · +919800000001', value: 7 },
+		{ name: 'Unnamed · +919800000002', value: 8 },
+	]);
+	assert.equal(ctx.requests[0].url, `${API}/employees`);
+});
+
+test('task types follow the CallSync app, Follow Up first', () => {
+	const type = node.description.properties.find(
+		(p) => p.name === 'type' && p.displayOptions?.show?.resource?.[0] === 'task',
+	);
+	assert.deepEqual(
+		type.options.map((o) => o.value),
+		['FOLLOW_UP', 'MEETING', 'CALL_BACK', 'SEND_DETAILS', 'PAYMENT', 'TO_DO', 'OTHER'],
+	);
+	assert.equal(type.default, 'FOLLOW_UP');
 });
 
 test('a picked ID that is not a number stops the item before anything is sent', async () => {
