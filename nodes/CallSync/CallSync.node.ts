@@ -332,7 +332,8 @@ export class CallSync implements INodeType {
 							numbers: [number],
 						})
 					).data as IDataObject;
-					if (!result.added && !result.revived && !result.merged)
+					// A number already on the list, with nothing new, adds up to 0 everywhere: that is fine.
+					if (Array.isArray(result.skipped) && result.skipped.length)
 						throw new NodeOperationError(
 							this.getNode(),
 							`CallSync could not read '${String(number.phone)}' as a phone number`,

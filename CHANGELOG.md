@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Call List, **Add Number**: a number that is already on the list no longer stops the workflow with "could not read … as a phone number".
+
 ## 0.4.0
 
 - New **Call List** resource: **Add Number** puts a phone number (with name, note and labels) on a call list, so it shows in the Lists tab on the team's phones; **Get Many** lists the call lists with who each is given to and its progress. A number without a country code gets the workspace's.

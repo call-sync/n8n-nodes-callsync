@@ -397,3 +397,28 @@ test('record pickers search contacts and calls page by page, and list pending ta
 	});
 	assert.deepEqual(tasks.requests[0].qs, { status: 'PENDING' });
 });
+
+test('adding a number passes when it is already on the list, and stops when it is not a number', async () => {
+	const add = (phone, data) =>
+		executeContext({
+			items: [{ resource: 'callList', operation: 'addNumber', listId: 'list-1', phone }],
+			respond: () => ({ status: 'success', data }),
+		});
+	const counts = { added: 0, revived: 0, merged: 0, total_numbers: 12 };
+
+	const again = add('+919876543210', { ...counts, skipped: [] });
+	assert.deepEqual(json(await run(again)), [{ ...counts, skipped: [] }]);
+	assert.deepEqual(sent(again), [
+		{
+			method: 'POST',
+			url: `${API}/lists/numbers`,
+			body: { list_id: 'list-1', numbers: [{ phone: '+919876543210' }] },
+			qs: undefined,
+		},
+	]);
+
+	await assert.rejects(
+		run(add('call me', { ...counts, skipped: ['call me'] })),
+		(e) => e instanceof NodeOperationError && /could not read 'call me'/.test(e.message),
+	);
+});
